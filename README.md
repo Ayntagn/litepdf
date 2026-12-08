@@ -22,7 +22,7 @@ swift test
 - [x] **Multi-Page Reading & Overview**: Single Page (`⌘1`), Continuous (`⌘2`), Two-Up (`⌘3`), Two-Up Continuous (`⌘4`), and Book Mode (cover page displayed alone), plus an interactive **Page Overview Grid / Contact Sheet (`⌘6`)** with a live thumbnail size slider and multi-page selection.
 - [x] **Native Multi-Tab & Reading Experience**: Native macOS window tabbing (`⌘T` / `⇧⌘[` / `⇧⌘]`), Back/Forward navigation history (`⌃⌘←` / `⌃⌘→`), Light / Sepia / Night (Dark Invert + Dark Aqua chrome) reading themes, interactive status-bar zoom presets, Hand/Pan tool (`H`), Document Info inspector (`⌘I`), password-protected PDF unlocking, Open Recent, and automatic reading position memory.
 - [x] **Custom Tree Bookmarks**: Press `⌘D` to bookmark the current view or text selection. Create destinationless folders, rename, drag-reparent, indent, outdent, and update destinations—all saved cleanly to standard PDF `/Outlines`.
-- [x] **Text Markups & Annotations**: Highlight, underline, and strikethrough across multi-line CJK and Latin selections. Add sticky notes, FreeText boxes, rectangles, ellipses, lines, arrows, and freehand ink with bidirectional canvas/inspector navigation, move/resize handles, and full undo/redo.
+- [x] **Text Markups, Floating Quick Bar & Eraser**: Clean, zero-occlusion highlights, underlines, and strikethroughs across CJK and Latin selections (no floating PDFKit note bubbles; excerpts resolve dynamically in the sidebar). Selecting text pops up a frosted-glass **Quick Selection Bar** for one-click highlighting, underlining, notes, copy, or bookmarking. Press `⇧⌘A` for the collapsible Preview-style **Markup Toolbar** with inline color swatches, stroke width picker, and a dual-mode **Eraser (`E` / `⌃⌘X`)** supporting both Object Erase and Partial Ink stroke splitting with live red preview and single-step atomic undo.
 - [x] **Fast Full-Text Search**: Multi-core text indexing with an evictable page-text cache, instant repeat queries, match-highlighted snippets, and multi-hit page highlighting.
 - [x] **Hybrid Multi-Core Thumbnails & Batch Page Management**: Three-tier hybrid thumbnail engine (DCT subsampled JPEG fast path for scanned PDFs, direct Core Graphics rendering for annotation-free pages, and PDFKit fallback for annotated pages) with surgical per-page refresh and memory-pressure trimming. Both the thumbnail sidebar and Page Overview Grid support multi-page selection for batch rotate, delete, extract, duplicate, insert blank page, insert PDF, and drag-and-drop reorder—all with atomic undo.
 - [x] **Format Conversion**: Export page ranges to PNG, JPEG, TXT, Markdown, HTML, or DOCX via `File → Export…` (`⌘E`) with multi-core background workers, progress reporting, and cancellation. Combine multiple images into a PDF via `File → Create PDF from Images…` (`⇧⌘I`).
@@ -63,10 +63,10 @@ Measured on an **Apple M5 MacBook Air (24 GB RAM)** with warm filesystem cache.
 | Rotate Clockwise / Counterclockwise | `⌘R` / `⇧⌘R` |
 | Add Bookmark / Add Folder | `⌘D` / `⇧⌘D` |
 | Rename / Delete Selected Bookmark | `Return` / `Delete` |
-| Toggle Sidebar | `⌃⌘S` |
+| Toggle Sidebar / Toggle Markup Toolbar | `⌃⌘S` / `⇧⌘A` |
 | Thumbnails / Bookmarks / Annotations / Search Sidebar | `⌥⌘1` / `⌥⌘2` / `⌥⌘3` / `⌥⌘4` |
 | Highlight / Underline / Strikethrough | `⌃⌘H` / `⌃⌘U` / `⌃⌘K` |
-| Sticky Note / Text Box / Freehand Ink | `⌃⌘N` / `⌃⌘T` / `⌃⌘I` |
+| Sticky Note / Text Box / Freehand Ink / Eraser | `⌃⌘N` / `⌃⌘T` / `⌃⌘I` / `E` or `⌃⌘X` |
 | Rectangle / Ellipse / Line / Arrow | `⌃⌘R` / `⌃⌘E` / `⌃⌘L` / `⌃⌘A` |
 | Return to Select Tool | `Esc` |
 

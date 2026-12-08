@@ -200,8 +200,9 @@ public enum PDFAnnotationCodec {
         annotation.color = NSColor(
             srgbRed: record.color.red, green: record.color.green, blue: record.color.blue, alpha: record.color.alpha
         )
-        annotation.contents = record.contents
-        if let popup = annotation.popup, popup.contents != nil { popup.contents = record.contents }
+        let text: String? = record.contents.isEmpty ? nil : record.contents
+        annotation.contents = text
+        if let popup = annotation.popup, popup.contents != nil { popup.contents = text }
         switch record.kind {
         case .highlight, .underline, .strikeOut:
             let quads = record.quadPoints ?? localQuadPoints(for: [record.bounds], relativeTo: record.bounds)
@@ -340,6 +341,21 @@ extension PDFAnnotationCodec {
         }
         for (popup, ref) in parentRefs where !linked.contains(ObjectIdentifier(popup)) {
             if let parent = originals[ref], parent.popup !== popup { parent.popup = popup }
+        }
+        // Migrate legacy LitePDF markups whose /Contents merely mirrored the quoted page text,
+        // which caused macOS PDFKit to draw floating yellow comment bubbles over adjacent text.
+        for native in page.annotations {
+            guard let k = kind(of: native), [.highlight, .underline, .strikeOut].contains(k),
+                  let rawContents = native.contents, !rawContents.isEmpty else { continue }
+            let quads: [[CGPoint]]? = native.quadrilateralPoints.map { pts in
+                let cg = pts.map(\.pointValue)
+                return stride(from: 0, to: max(0, cg.count - 3), by: 4).map { Array(cg[$0..<($0 + 4)]) }
+            }
+            let excerpt = MarkupExcerpt.text(quadPoints: quads, bounds: native.bounds, on: page)
+            if !excerpt.isEmpty,
+               MarkupExcerpt.normalizedForComparison(rawContents) == MarkupExcerpt.normalizedForComparison(excerpt) {
+                native.contents = nil
+            }
         }
     }
 

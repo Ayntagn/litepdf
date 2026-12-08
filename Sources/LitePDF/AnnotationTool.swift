@@ -2,7 +2,7 @@ import AppKit
 import ReaderCore
 
 enum AnnotationTool: String, CaseIterable {
-    case select, highlight, underline, strikeOut, stickyNote, freeText, rectangle, ellipse, line, arrow, ink
+    case select, highlight, underline, strikeOut, stickyNote, freeText, rectangle, ellipse, line, arrow, ink, eraser
 
     var kind: AnnotationKind? { AnnotationKind(rawValue: rawValue) }
 
@@ -34,6 +34,7 @@ enum AnnotationTool: String, CaseIterable {
         case .line: "Line"
         case .arrow: "Arrow"
         case .ink: "Ink"
+        case .eraser: "Eraser"
         }
     }
 
@@ -50,6 +51,7 @@ enum AnnotationTool: String, CaseIterable {
         case .line: "line.diagonal"
         case .arrow: "arrow.up.right"
         case .ink: "pencil.tip"
+        case .eraser: "eraser"
         }
     }
 }
@@ -59,7 +61,31 @@ enum AnnotationColor: String, CaseIterable {
 
     var title: String { rawValue.capitalized }
 
-    private var rgb: (CGFloat, CGFloat, CGFloat) {
+    private var highlightRGB: (CGFloat, CGFloat, CGFloat) {
+        switch self {
+        case .yellow: (255, 228, 92)
+        case .green: (148, 224, 132)
+        case .blue: (130, 196, 255)
+        case .pink: (255, 158, 194)
+        case .purple: (200, 170, 255)
+        case .orange: (255, 190, 110)
+        case .charcoal: (196, 202, 210)
+        }
+    }
+
+    private var lineMarkupRGB: (CGFloat, CGFloat, CGFloat) {
+        switch self {
+        case .yellow: (214, 158, 0)
+        case .green: (46, 158, 92)
+        case .blue: (38, 114, 212)
+        case .pink: (212, 58, 102)
+        case .purple: (128, 72, 196)
+        case .orange: (224, 118, 28)
+        case .charcoal: (54, 61, 71)
+        }
+    }
+
+    private var solidRGB: (CGFloat, CGFloat, CGFloat) {
         switch self {
         case .yellow: (255, 211, 64)
         case .green: (67, 179, 112)
@@ -72,8 +98,17 @@ enum AnnotationColor: String, CaseIterable {
     }
 
     func color(for kind: AnnotationKind) -> RGBAColor {
-        let (r, g, b) = rgb
-        return RGBAColor(red: r / 255, green: g / 255, blue: b / 255, alpha: kind == .highlight ? 0.55 : 1)
+        switch kind {
+        case .highlight:
+            let (r, g, b) = highlightRGB
+            return RGBAColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 0.40)
+        case .underline, .strikeOut:
+            let (r, g, b) = lineMarkupRGB
+            return RGBAColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1)
+        default:
+            let (r, g, b) = solidRGB
+            return RGBAColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1)
+        }
     }
 
     var nsColor: NSColor { color(for: .rectangle).nsColor }

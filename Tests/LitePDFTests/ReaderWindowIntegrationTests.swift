@@ -2,6 +2,7 @@ import AppKit
 import CoreText
 import DocumentStore
 import PDFKit
+import PDFKitEngine
 import ReaderCore
 import Testing
 @testable import LitePDF
@@ -108,7 +109,7 @@ import Testing
         let fromSelection = try #require(session.outlineNodes.find(nested.id)?.children.first)
         try #require(fromSelection.title == "Reading" && fromSelection.anchor?.pageID == session.identities.id(at: 1))
 
-        let keys = ["\u{1b}", "h", "u", "k", "n", "t", "r", "e", "l", "a", "i"]
+        let keys = ["\u{1b}", "h", "u", "k", "n", "t", "r", "e", "l", "a", "i", "x"]
         for (index, tool) in AnnotationTool.allCases.enumerated() {
             let item = try #require(tools.item(withTitle: tool.title))
             try #require(item.keyEquivalent == keys[index] && item.tag == index)
@@ -128,7 +129,8 @@ import Testing
         try action(tools.item(withTitle: "Highlight"), in: window)
         let id = session.identities.pageIDs[1]
         let mark = try #require(session.annotationsByPage[id]?.first)
-        try #require(mark.kind == .highlight && mark.contents == "Reading" && mark.color == AnnotationColor.blue.color(for: .highlight))
+        try #require(mark.kind == .highlight && mark.contents.isEmpty && mark.color == AnnotationColor.blue.color(for: .highlight))
+        try #require(MarkupExcerpt.text(for: mark, on: page).contains("Reading"))
         try #require(pdf.currentSelection?.string?.isEmpty != false)
         try action(tools.item(withTitle: "Select"), in: window)
         try #require(pdf.tool == .select && pdf.selectedAnnotationID == nil)

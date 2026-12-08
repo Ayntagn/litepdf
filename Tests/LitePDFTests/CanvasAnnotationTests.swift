@@ -55,10 +55,16 @@ import Testing
             #expect(canvas.currentSelection?.string?.isEmpty != false)
             for group in groups {
                 let record = try #require(session.annotationsByPage[group.pageID]?.last)
+                let targetPage = try #require(session.identities.page(for: group.pageID))
                 #expect(record.kind == kind)
                 #expect(record.bounds == group.bounds)
-                #expect(record.quadPoints == group.quadPoints)
-                #expect(record.contents.contains("Second selection line"))
+                if kind == .underline {
+                    #expect(record.quadPoints?.count == group.quadPoints.count)
+                } else {
+                    #expect(record.quadPoints == group.quadPoints)
+                }
+                #expect(record.contents.isEmpty)
+                #expect(MarkupExcerpt.text(for: record, on: targetPage).contains("Second selection line"))
             }
             session.undoManager.undo()
             #expect(ids.allSatisfy { session.annotationsByPage[$0]?.contains { $0.kind == kind } != true })

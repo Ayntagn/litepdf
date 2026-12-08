@@ -12,6 +12,7 @@ private extension NSToolbarItem.Identifier {
     static let fitPage = Self("reader.fitPage")
     static let layout = Self("reader.layout")
     static let pageGrid = Self("reader.pageGrid")
+    static let markupToggle = Self("reader.markupToggle")
     static let panTool = Self("reader.panTool")
     static let readingTheme = Self("reader.readingTheme")
     static let annotationTool = Self("reader.annotationTool")
@@ -63,7 +64,7 @@ extension ReaderWindowController: NSToolbarDelegate, NSToolbarItemValidation {
         historyPicker.action = #selector(historySegmentClicked(_:))
         historyPicker.setAccessibilityLabel("Navigation history")
 
-        let toolbar = NSToolbar(identifier: "LitePDF Reader v2")
+        let toolbar = NSToolbar(identifier: "LitePDF Reader v3")
         toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = true
         toolbar.autosavesConfiguration = true
@@ -72,13 +73,15 @@ extension ReaderWindowController: NSToolbarDelegate, NSToolbarItemValidation {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.sidebar, .history, .previous, .page, .next, .flexibleSpace,
-         .zoomOut, .zoomIn, .fitWidth, .fitPage, .layout, .pageGrid, .flexibleSpace,
-         .panTool, .annotationTool, .annotationColor, .readingTheme, .search, .export, .save]
+        [.sidebar, .history, .page, .flexibleSpace,
+         .zoomOut, .zoomIn, .layout, .pageGrid, .flexibleSpace,
+         .markupToggle, .readingTheme, .search, .export]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar) + [.space]
+        toolbarDefaultItemIdentifiers(toolbar) + [
+            .previous, .next, .fitWidth, .fitPage, .panTool, .annotationTool, .annotationColor, .save, .space
+        ]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
@@ -138,6 +141,7 @@ extension ReaderWindowController: NSToolbarDelegate, NSToolbarItemValidation {
         case .fitWidth: (label, symbol, action) = ("Fit Width", "arrow.left.and.right", #selector(fitWidth(_:)))
         case .fitPage: (label, symbol, action) = ("Fit Page", "arrow.up.left.and.arrow.down.right", #selector(fitPage(_:)))
         case .pageGrid: (label, symbol, action) = ("Page Overview", "square.grid.3x3", #selector(togglePageGrid(_:)))
+        case .markupToggle: (label, symbol, action) = ("Markup", "pencil.tip.crop.circle", #selector(toggleMarkupBar(_:)))
         case .panTool: (label, symbol, action) = ("Hand Tool", "hand.raised", #selector(togglePanMode(_:)))
         case .search: (label, symbol, action) = ("Search", "magnifyingglass", #selector(findInDocument(_:)))
         case .export: (label, symbol, action) = ("Export", "square.and.arrow.up", #selector(exportDocument(_:)))
@@ -202,6 +206,7 @@ extension ReaderWindowController: NSToolbarDelegate, NSToolbarItemValidation {
         item.isBordered = true
         if id == .save && flag { saveItem = item }
         if id == .pageGrid && flag { pageGridItem = item }
+        if id == .markupToggle && flag { markupToggleItem = item }
         if id == .panTool && flag { panToolItem = item }
         return item
     }
@@ -228,8 +233,14 @@ extension ReaderWindowController: NSToolbarDelegate, NSToolbarItemValidation {
             systemSymbolName: isShowingPageGrid ? "square.grid.3x3.fill" : "square.grid.3x3",
             accessibilityDescription: "Page Overview"
         )
+        markupToggleItem?.image = NSImage(
+            systemSymbolName: isMarkupBarVisible ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle",
+            accessibilityDescription: "Markup Toolbar"
+        )
+        markupToggleItem?.toolTip = isMarkupBarVisible ? "Hide Markup Toolbar (⇧⌘A)" : "Show Markup Toolbar (⇧⌘A)"
         historyPicker.setEnabled(session != nil && history.canGoBack, forSegment: 0)
         historyPicker.setEnabled(session != nil && history.canGoForward, forSegment: 1)
+        syncMarkupBar()
     }
 }
 

@@ -56,10 +56,13 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSMenu
     let historyPicker = NSSegmentedControl()
     var saveItem: NSToolbarItem?
     weak var pageGridItem: NSToolbarItem?
+    weak var markupToggleItem: NSToolbarItem?
     weak var panToolItem: NSToolbarItem?
     weak var annotationToolItem: NSMenuToolbarItem?
     weak var annotationColorItem: NSMenuToolbarItem?
     weak var readingThemeItem: NSMenuToolbarItem?
+    let markupBar = MarkupToolbarViewController()
+    private(set) var isMarkupBarVisible = false
     private(set) var isShowingPageGrid = false
     private var sidebarCollapsedBeforeGrid: Bool?
     private let snapshots = ReaderSnapshotRefresh()
@@ -87,6 +90,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSMenu
         window.registerForDraggedTypes([.fileURL])
         makeContent()
         configureToolbar()
+        configureMarkupBar()
         if !window.setFrameUsingName("LitePDF Reader") { window.center() }
         window.setFrameAutosaveName("LitePDF Reader")
         NotificationCenter.default.addObserver(self, selector: #selector(pageChanged), name: .PDFViewPageChanged, object: pdf)
@@ -195,7 +199,14 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSMenu
         }
         sidebar.annotations.connect(to: pdf)
         pdf.onAddBookmarkFromSelection = { [weak self] in self?.addBookmarkFromView(nil) }
-        pdf.onToolChange = { [weak self] _ in self?.refreshAnnotationToolbar() }
+        pdf.onToolChange = { [weak self] tool in
+            guard let self else { return }
+            if tool != .select && !self.isMarkupBarVisible && self.session != nil && !self.isShowingPageGrid {
+                self.setMarkupBarVisible(true)
+            }
+            self.refreshAnnotationToolbar()
+        }
+        pdf.onColorChange = { [weak self] _ in self?.refreshAnnotationToolbar() }
         pdf.onPanModeChange = { [weak self] _ in self?.refreshAnnotationToolbar() }
         pdf.onBeforeExternalJump = { [weak self] origin, destination in
             self?.history.recordJump(from: origin, to: destination)
@@ -493,6 +504,71 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSMenu
         refreshAnnotationToolbar()
     }
 
+    private func configureMarkupBar() {
+        markupBar.isHidden = true
+        window?.addTitlebarAccessoryViewController(markupBar)
+        markupBar.onSelectTool = { [weak self] tool in
+            guard let self, self.session != nil else { return }
+            self.setPageGridVisible(false)
+            if tool == .select {
+                self.pdf.cancelOperation(nil)
+            } else {
+                self.pdf.isPanMode = false
+                self.pdf.tool = tool
+                if let kind = tool.kind, AnnotationFilter.markups.includes(kind) {
+                    self.pdf.applyMarkup(kind)
+                }
+            }
+            self.window?.makeFirstResponder(self.pdf)
+            self.refreshAnnotationToolbar()
+        }
+        markupBar.onTogglePan = { [weak self] in self?.togglePanMode(nil) }
+        markupBar.onSelectColor = { [weak self] color in
+            guard let self else { return }
+            self.pdf.annotationColor = color
+            self.refreshAnnotationToolbar()
+        }
+        markupBar.onSelectStrokeWidth = { [weak self] width in
+            self?.pdf.strokeWidth = width
+            self?.syncMarkupBar()
+        }
+        markupBar.onSelectEraserMode = { [weak self] mode in
+            self?.pdf.eraserMode = mode
+            self?.syncMarkupBar()
+        }
+        markupBar.onSelectEraserSize = { [weak self] size in
+            self?.pdf.eraserSize = size
+            self?.syncMarkupBar()
+        }
+        markupBar.onDone = { [weak self] in
+            self?.pdf.cancelOperation(nil)
+            self?.setMarkupBarVisible(false)
+        }
+        syncMarkupBar()
+    }
+
+    @objc func toggleMarkupBar(_ sender: Any?) {
+        guard session != nil else { return }
+        if !isMarkupBarVisible { setPageGridVisible(false) }
+        setMarkupBarVisible(!isMarkupBarVisible)
+    }
+
+    func setMarkupBarVisible(_ visible: Bool) {
+        guard isMarkupBarVisible != visible else { return }
+        isMarkupBarVisible = visible
+        markupBar.isHidden = !visible
+        if visible { syncMarkupBar() }
+        refreshAnnotationToolbar()
+        window?.toolbar?.validateVisibleItems()
+    }
+
+    func syncMarkupBar() {
+        markupBar.sync(
+            tool: pdf.tool, isPanMode: pdf.isPanMode, color: pdf.annotationColor,
+            strokeWidth: pdf.strokeWidth, eraserMode: pdf.eraserMode, eraserSize: pdf.eraserSize
+        )
+    }
+
     @objc func togglePageGrid(_ sender: Any?) {
         guard session != nil else { return }
         setPageGridVisible(!isShowingPageGrid)
@@ -504,6 +580,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSMenu
         pageGrid.view.isHidden = !visible
         pdf.isHidden = visible
         if visible {
+            setMarkupBarVisible(false)
             if sidebar.selectedTab == .thumbnails && !sidebarItem.isCollapsed {
                 sidebarCollapsedBeforeGrid = false
                 sidebarItem.isCollapsed = true
@@ -757,6 +834,8 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSMenu
             menuItem.state = pdf.displaysAsBook ? .on : .off
         } else if menuItem.action == #selector(togglePageGrid(_:)) {
             menuItem.state = isShowingPageGrid ? .on : .off
+        } else if menuItem.action == #selector(toggleMarkupBar(_:)) {
+            menuItem.state = isMarkupBarVisible ? .on : .off
         } else if menuItem.action == #selector(togglePanMode(_:)) {
             menuItem.state = pdf.isPanMode ? .on : .off
         } else if menuItem.action == #selector(selectReadingTheme(_:)) {

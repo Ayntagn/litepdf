@@ -1,5 +1,6 @@
 import AppKit
 import DocumentStore
+import PDFKitEngine
 import ReaderCore
 
 /// The inspector and the canvas popover edit the same session records.
@@ -20,11 +21,16 @@ final class AnnotationEditorViewController: NSViewController, NSTextViewDelegate
     private let applyButton = NSButton(title: "Apply", target: nil, action: nil)
     private var swatches: [NSButton] = []
 
+    private var isMarkup: Bool {
+        [.highlight, .underline, .strikeOut].contains(record.kind)
+    }
+
     init(session: DocumentSession, record: AnnotationRecord) {
         self.session = session
         self.record = record
         super.init(nibName: nil, bundle: nil)
-        preferredContentSize = NSSize(width: 268, height: hasSizeControl ? 182 : 158)
+        let extra: CGFloat = isMarkup ? 34 : 0
+        preferredContentSize = NSSize(width: 268, height: (hasSizeControl ? 182 : 158) + extra)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -48,7 +54,21 @@ final class AnnotationEditorViewController: NSViewController, NSTextViewDelegate
         stack.edgeInsets = NSEdgeInsets(top: 9, left: 10, bottom: 9, right: 10)
         view = stack
 
-        let label = NSTextField(labelWithString: "Contents")
+        if isMarkup, let page = session.identities.page(for: record.pageID) {
+            let excerpt = MarkupExcerpt.text(for: record, on: page)
+            if !excerpt.isEmpty {
+                let quote = NSTextField(wrappingLabelWithString: "“\(excerpt.replacingOccurrences(of: "\n", with: " "))”")
+                quote.font = .systemFont(ofSize: 11)
+                quote.textColor = .secondaryLabelColor
+                quote.maximumNumberOfLines = 2
+                quote.lineBreakMode = .byTruncatingTail
+                quote.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+                stack.addArrangedSubview(quote)
+                quote.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -20).isActive = true
+            }
+        }
+
+        let label = NSTextField(labelWithString: isMarkup ? "Note (optional)" : "Contents")
         label.font = .systemFont(ofSize: 11, weight: .semibold)
         stack.addArrangedSubview(label)
 

@@ -1,5 +1,6 @@
 import AppKit
 import DocumentStore
+import PDFKitEngine
 import ReaderCore
 
 enum AnnotationFilter: Int, CaseIterable {
@@ -30,6 +31,7 @@ final class AnnotationSidebarViewController: NSViewController, NSTableViewDataSo
     }
 
     private var session: DocumentSession?
+    private let excerptCache = NSCache<NSString, NSString>()
     private var allRows: [Row] = []
     private var matches: [Row] = []
     private var updatingTable = false
@@ -96,6 +98,7 @@ final class AnnotationSidebarViewController: NSViewController, NSTableViewDataSo
         if replacingSession {
             commitAnnotationEdits()
             self.session = session
+            excerptCache.removeAllObjects()
             filter = .all
             selected = nil
         }
@@ -213,8 +216,21 @@ final class AnnotationSidebarViewController: NSViewController, NSTableViewDataSo
         let cell = tableView.makeView(withIdentifier: id, owner: nil) as? AnnotationRow ?? AnnotationRow(frame: .zero)
         cell.identifier = id
         let item = matches[row]
-        cell.display(item.record, page: item.pageIndex + 1)
+        cell.display(item.record, page: item.pageIndex + 1, excerpt: excerpt(for: item.record))
         return cell
+    }
+
+    private func excerpt(for record: AnnotationRecord) -> String? {
+        guard [.highlight, .underline, .strikeOut].contains(record.kind), let session else { return nil }
+        let rev = session.pageRevisions[record.pageID] ?? 0
+        let key = "\(record.pageID.rawValue.uuidString):\(record.id):\(rev)" as NSString
+        if let cached = excerptCache.object(forKey: key) {
+            return cached.length > 0 ? cached as String : nil
+        }
+        guard let page = session.identities.page(for: record.pageID) else { return nil }
+        let text = MarkupExcerpt.text(for: record, on: page)
+        excerptCache.setObject(text as NSString, forKey: key)
+        return text.isEmpty ? nil : text
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
@@ -280,11 +296,26 @@ private final class AnnotationRow: NSTableCellView {
 
     required init?(coder: NSCoder) { nil }
 
-    func display(_ record: AnnotationRecord, page pageNumber: Int) {
+    func display(_ record: AnnotationRecord, page pageNumber: Int, excerpt: String? = nil) {
         dot.contentTintColor = record.color.nsColor
         kind.stringValue = AnnotationTool(kind: record.kind).title
         page.stringValue = "p. \(pageNumber)"
-        preview.stringValue = record.contents
-        toolTip = "\(kind.stringValue), page \(pageNumber)\n\(record.contents)"
+        let note = record.contents.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let excerpt, !excerpt.isEmpty {
+            let quoted = "“\(excerpt.replacingOccurrences(of: "\n", with: " "))”"
+            if note.isEmpty {
+                preview.textColor = .secondaryLabelColor
+                preview.stringValue = quoted
+                toolTip = "\(kind.stringValue), page \(pageNumber)\n\(quoted)"
+            } else {
+                preview.textColor = .labelColor
+                preview.stringValue = "\(note)\n\(quoted)"
+                toolTip = "\(kind.stringValue), page \(pageNumber)\n\(note)\n\(quoted)"
+            }
+        } else {
+            preview.textColor = .labelColor
+            preview.stringValue = record.contents
+            toolTip = "\(kind.stringValue), page \(pageNumber)\n\(record.contents)"
+        }
     }
 }

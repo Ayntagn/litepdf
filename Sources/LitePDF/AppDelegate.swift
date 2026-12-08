@@ -331,6 +331,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         }
         add(view, "Book Mode", #selector(ReaderWindowController.toggleBookMode(_:)))
         add(view, "Page Overview Grid", #selector(ReaderWindowController.togglePageGrid(_:)), "6")
+        add(view, "Markup Toolbar", #selector(ReaderWindowController.toggleMarkupBar(_:)), "a", [.shift, .command])
         view.addItem(.separator())
         let themeItem = NSMenuItem(title: "Reading Theme", action: nil, keyEquivalent: "")
         let themeMenu = NSMenu(title: "Reading Theme")
@@ -372,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         let tools = menu("Tools")
         let key: [AnnotationTool: String] = [
             .select: "\u{1b}", .highlight: "h", .underline: "u", .strikeOut: "k", .stickyNote: "n", .freeText: "t",
-            .rectangle: "r", .ellipse: "e", .line: "l", .arrow: "a", .ink: "i"
+            .rectangle: "r", .ellipse: "e", .line: "l", .arrow: "a", .ink: "i", .eraser: "x"
         ]
         for (index, tool) in AnnotationTool.allCases.enumerated() {
             let option = add(tools, tool.title, #selector(ReaderWindowController.chooseAnnotationTool(_:)),

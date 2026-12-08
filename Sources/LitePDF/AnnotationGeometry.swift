@@ -54,7 +54,7 @@ enum AnnotationGeometry {
     }
 
     static func placement(kind: AnnotationKind, id: String, pageID: PageID, start: CGPoint, end: CGPoint,
-                          dragged: Bool, page: CGRect, color: RGBAColor) -> AnnotationRecord? {
+                          dragged: Bool, page: CGRect, color: RGBAColor, lineWidth: CGFloat = 2) -> AnnotationRecord? {
         let size: CGSize
         switch kind {
         case .stickyNote: size = CGSize(width: 24, height: 24)
@@ -75,7 +75,7 @@ enum AnnotationGeometry {
             bounds = fitted(bounds, in: page)
         }
         var record = AnnotationRecord(id: id, pageID: pageID, kind: kind, bounds: bounds, color: color,
-                                      lineWidth: 2, fontSize: kind == .freeText ? 14 : nil)
+                                      lineWidth: lineWidth, fontSize: kind == .freeText ? 14 : nil)
         if kind == .line || kind == .arrow { setLine(from: start, to: end, in: &record) }
         return record
     }
